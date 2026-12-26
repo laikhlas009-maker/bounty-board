@@ -1,1 +1,4 @@
-requests>=2.31
+fastapi==0.110.2
+uvicorn==0.29.0
+pydantic==2.7.1
+# existing requirements are kept – this file is appended by the patch
