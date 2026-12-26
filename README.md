@@ -1,49 +1,25 @@
 # BOUNTY-BROKER
 
-Courtier de primes open-source, 100 % automatisé, coût 0 €.
-Scanne les bounties GitHub, les score, les publie sur ton board + Discord, gère les `/claim` et réclame la commission de 10 %.
+[![tests](https://github.com/Bx1-dev/bounty-board/actions/workflows/tests.yml/badge.svg)](https://github.com/Bx1-dev/bounty-board/actions/workflows/tests.yml)
+[![bounty-scan](https://github.com/Bx1-dev/bounty-board/actions/workflows/bounty.yml/badge.svg)](https://github.com/Bx1-dev/bounty-board/actions/workflows/bounty.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## Architecture
+An autonomous open-source bounty board. It scans GitHub for fresh bounties in
+Python, Rust, Go, TypeScript and JavaScript, scores them, publishes the best ones
+as issues on this board, handles `/claim` comments and pull requests, tracks the 10% broker fee and auto‑merges the claimant's pull request once the fee is settled. Everything runs on GitHub Actions — no server.
 
-```
-cron 30 min → bot.py → cherche bounties → crée issue sur le board + poste Discord
-dev commente /claim → claim.py → assigne + label claimed + lien commission
-cron → bot.py (sync) → issue d'origine fermée ? → label solved + clôture
-```
+## Documentation
 
-## Fichiers
+- English: [README.md](README.md)
+- Indonesian: [README.id.md](README.id.md)
 
-| Fichier | Rôle |
-|---|---|
-| `bot.py` | scan, scoring, publication, sync des primes réglées |
-| `claim.py` | attribution d'une prime sur `/claim` |
-| `solve.py` | brouillon de patch via GitHub Models (bonus, gratuit) |
-| `config.json` | requêtes, montant minimum, langages, taux de commission |
-| `.github/workflows/bounty.yml` | cron toutes les 30 min + commit de `state/` |
-| `.github/workflows/claim.yml` | déclenché par les commentaires `/claim` |
-| `AGENTS.md` | prompt master de l'agent BOUNTY-BROKER |
-| `.ecc/` | mémoire projet ECC |
+## Pipeline
 
-## Mise en route (5 minutes)
+1. **Scan** (`bot.py`) — searches open issues labelled `bounty`, `💎 Bounty`,
+   `bounty-available`, plus the extra queries in `config.json`
+   (e.g. `org:tenstorrent label:bounty`). Filters by niche (`languages`),
+   `min_amount` and `max_age_days`, then scores
+   `amount / (1 + competitors) × freshness × trust`.
+2. **Publish** — opens an issue on this board (`bounty`, `lang:<x>`, `open`)
 
-1. Crée un repo GitHub public `bounty-board` et pousse ce dossier dedans.
-2. Settings → Secrets → Actions :
-   - `DISCORD_WEBHOOK_URL` — webhook d'un salon Discord (gratuit)
-   - `PAYMENT_LINK` — lien Stripe Payment Link ou Gumroad (gratuit à créer)
-3. Actions → active les workflows. Le premier scan part dans les 30 min.
-4. Teste : commente `/claim` sur une issue du board → elle s'assigne, se labelle, répond.
-5. Ajuste la niche dans `config.json` (`languages`, `min_amount`, `queries`).
-
-## Ce qui est automatisé
-
-Collecte, scoring, publication, diffusion, attribution, détection de prime réglée, clôture.
-Ce qui reste à toi : choisir la niche et encaisser.
-
-## Lancer en local
-
-```powershell
-pip install -r requirements.txt
-$env:GITHUB_TOKEN = "ghp_..."
-$env:BOARD_REPO = "TON_USER/bounty-board"
-python bot.py
-```
+... (rest of original README unchanged) ...
