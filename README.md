@@ -1,49 +1,77 @@
 # BOUNTY-BROKER
 
-Courtier de primes open-source, 100 % automatisé, coût 0 €.
-Scanne les bounties GitHub, les score, les publie sur ton board + Discord, gère les `/claim` et réclame la commission de 10 %.
+[![tests](https://github.com/Bx1-dev/bounty-board/actions/workflows/tests.yml/badge.svg)](https://github.com/Bx1-dev/bounty-board/actions/workflows/tests.yml)
+[![bounty-scan](https://github.com/Bx1-dev/bounty-board/actions/workflows/bounty.yml/badge.svg)](https://github.com/Bx1-dev/bounty-board/actions/workflows/bounty.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## Architecture
+An autonomous open‑source bounty board. It scans GitHub for fresh bounties in
+Python, Rust, Go, TypeScript and JavaScript, scores them, publishes the best ones
+as issues on this board, handles `/claim` comments and pull requests, tracks the
+10% broker fee and auto‑merges the claimant's pull request once the fee is
+settled. Everything runs on GitHub Actions — no server.
 
+## Pipeline
+
+1. **Scan** (`bot.py`) — searches open issues labelled `bounty`, `💎 Bounty`,
+   `bounty-available`, plus the extra queries in `config.json`
+   (e.g. `org:tenstorrent label:bounty`). Filters by niche (`languages`),
+   `min_amount` and `max_age_days`, then scores
+   `amount / (1 + competitors) × freshness × trust`.
+2. **Publish** — opens an issue on this board (`bounty`, `lang:<x>`, `open`).
+3. **Claim** — users comment `/claim #<issue>` or include the command in a PR
+   description. The bot validates the claim, assigns the issue, posts a payment
+   link and waits for the 10% fee.
+4. **Merge** — once the fee is settled, the bot auto‑merges the PR.
+
+## Usage Examples
+
+### Claiming a bounty via comment
+```text
+# On a bounty issue on the board
+/comment /claim #1520
 ```
-cron 30 min → bot.py → cherche bounties → crée issue sur le board + poste Discord
-dev commente /claim → claim.py → assigne + label claimed + lien commission
-cron → bot.py (sync) → issue d'origine fermée ? → label solved + clôture
+The bot will:
+- Verify the issue number exists and is still open.
+- Assign the commenter to the issue.
+- Post a payment link (if `PAYMENT_LINK` is configured).
+- Add a ✅ reaction once the claim is recorded.
+
+### Claiming via Pull Request description
+```markdown
+## Fix: Implement dict_encoding tutorial filter
+
+This PR adds a per‑label mask to filter shipment rows as requested in
+[#3214](https://github.com/bad-antics/lateralus-lang/issues/3214).
+
+/claim #3214
 ```
+The same validation flow runs, but the bot also links the PR to the original
+bounty issue.
 
-## Fichiers
-
-| Fichier | Rôle |
-|---|---|
-| `bot.py` | scan, scoring, publication, sync des primes réglées |
-| `claim.py` | attribution d'une prime sur `/claim` |
-| `solve.py` | brouillon de patch via GitHub Models (bonus, gratuit) |
-| `config.json` | requêtes, montant minimum, langages, taux de commission |
-| `.github/workflows/bounty.yml` | cron toutes les 30 min + commit de `state/` |
-| `.github/workflows/claim.yml` | déclenché par les commentaires `/claim` |
-| `AGENTS.md` | prompt master de l'agent BOUNTY-BROKER |
-| `.ecc/` | mémoire projet ECC |
-
-## Mise en route (5 minutes)
-
-1. Crée un repo GitHub public `bounty-board` et pousse ce dossier dedans.
-2. Settings → Secrets → Actions :
-   - `DISCORD_WEBHOOK_URL` — webhook d'un salon Discord (gratuit)
-   - `PAYMENT_LINK` — lien Stripe Payment Link ou Gumroad (gratuit à créer)
-3. Actions → active les workflows. Le premier scan part dans les 30 min.
-4. Teste : commente `/claim` sur une issue du board → elle s'assigne, se labelle, répond.
-5. Ajuste la niche dans `config.json` (`languages`, `min_amount`, `queries`).
-
-## Ce qui est automatisé
-
-Collecte, scoring, publication, diffusion, attribution, détection de prime réglée, clôture.
-Ce qui reste à toi : choisir la niche et encaisser.
-
-## Lancer en local
-
-```powershell
-pip install -r requirements.txt
-$env:GITHUB_TOKEN = "ghp_..."
-$env:BOARD_REPO = "TON_USER/bounty-board"
-python bot.py
+### Checking claim status
+Visit the issue on the board; a comment like:
 ```
+✅ **@username** claimed this bounty
+```
+indicates a successful claim.
+
+## Configuration
+
+All configurable values live in `config.json`. Common keys:
+- `languages`: list of languages to consider.
+- `min_amount`: minimum bounty amount to surface.
+- `max_age_days`: maximum age of a bounty to be eligible.
+- `extra_queries`: additional GitHub search strings.
+
+Environment variables (set in GitHub Actions):
+- `GITHUB_TOKEN` – GitHub PAT with repo access.
+- `BOARD_REPO` – `<owner>/<repo>` of the bounty board.
+- `PAYMENT_LINK` – optional URL shown to claimants.
+- `CLAIM_TOKEN` – optional token for claim actions (defaults to `GITHUB_TOKEN`).
+
+For a full list see the source files `bot.py`, `claim.py`, `merge.py`.
+
+## Contributing
+
+See `CONTRIBUTING.md` for guidelines, coding style (`ruff`), and how to run
+tests locally (`pytest`).
