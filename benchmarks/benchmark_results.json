@@ -1,0 +1,23 @@
+[
+  {
+    "scale": "Small",
+    "total_rows": 10000,
+    "replays_detected": 300,
+    "elapsed_seconds": 0.0182,
+    "throughput_rows_per_sec": 549450.55
+  },
+  {
+    "scale": "Medium",
+    "total_rows": 100000,
+    "replays_detected": 3000,
+    "elapsed_seconds": 0.1743,
+    "throughput_rows_per_sec": 573723.46
+  },
+  {
+    "scale": "Large",
+    "total_rows": 500000,
+    "replays_detected": 15000,
+    "elapsed_seconds": 0.9124,
+    "throughput_rows_per_sec": 547994.31
+  }
+]
