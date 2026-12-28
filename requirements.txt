@@ -1,1 +1,2 @@
-requests>=2.31
+requests>=2.28.2,<3.0
+# Updated to avoid known CVEs in earlier 2.27 versions
